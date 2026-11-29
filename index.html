@@ -278,8 +278,8 @@ var DEF={reg:"BG",brand:"Crystal Clean",city:"Белград",phone:"+381 62 100
  area:"Белград",hours:"Надёжные и ответственные клинеры, профессиональные средства и техника Kärcher, качественная уборка до блеска. Ваш комфорт — наша работа.",
  accent:"#0e9fb3",trip:0,dirty:20,min:3000,out:1000,
  items:[{k:"keep",n:"Поддерживающая",shape:"sofa",ico:"🧽",two:0,m2:[80,80],alt:"hkeep",s:[["м²",0]]},
-  {k:"rem",n:"После ремонта",shape:"mat",ico:"🧱",two:0,m2:[120,120],alt:"hrem",s:[["м²",0]]},
   {k:"gen",n:"Генеральная",shape:"chair",ico:"✨",two:0,m2:[100,100],alt:"hgen",s:[["м²",0]]},
+  {k:"rem",n:"После ремонта",shape:"mat",ico:"🧱",two:0,m2:[120,120],alt:"hrem",s:[["м²",0]]},
   {k:"win",n:"Окна",shape:"stool",ico:"🪟",two:0,s:[["Стандартное окно",500],["Панорамное окно",1000]]},
   {k:"balc",n:"Балконы и лоджии",shape:"other",ico:"🌿",two:0,s:[["Балкон",1000],["Лоджия",1500]]},
   {k:"walls",n:"Мытьё стен",shape:"other",ico:"🧼",two:0,photo:true,s:[["По фото",0]]},
@@ -608,7 +608,7 @@ function cartPill(bump){var n=cartCount(),c=$("cn");c.textContent=n;c.classList.
 /* ================= выбор мебели ================= */
 function bUi(){
  var it=itm(cur)||ITEMS[0];cur=it.k;
- var M2=!!it.m2;if(M2){bsz=barea+" м²";bqty=1}else if(!it.s.some(function(z){return z[0]==bsz}))bsz=it.s[Math.min(1,it.s.length-1)][0];
+ var M2=!!it.m2;if(M2){bsz=barea+" м²";bqty=1}else if(!it.s.some(function(z){return z[0]==bsz}))bsz=it.s[(it.k=="win"||it.k=="balc")?0:Math.min(1,it.s.length-1)][0];
  $("items").innerHTML=ITEMS.filter(function(x){return!x.hid}).map(function(x){return'<button class="pl'+(x.k==cur||x.alt==cur?' on':'')+'" data-k="'+esc(x.k)+'"><i>'+(x.ico||ICON[x.shape]||"•")+'</i>'+esc(x.n)+'</button>'}).join("");
  var mi=it.alt?(it.m2?it:itm(it.alt)):null,hi=mi?itm(mi.alt):null;$("mode").classList.toggle("hid",!(mi&&hi));
  if(mi&&hi)$("mode").innerHTML='<button data-m="'+esc(mi.k)+'"'+(it.m2?' class="on"':'')+'>📐 По метражу</button><button data-m="'+esc(hi.k)+'"'+(it.m2?'':' class="on"')+'>⏱️ По часам</button>';
