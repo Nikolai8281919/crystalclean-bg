@@ -86,6 +86,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offs
 .bar{height:10px;border-radius:5px;background:var(--bd);overflow:hidden;margin:8px 0 6px}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .25s}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}.stats .c{margin:0;text-align:center;padding:12px}.stats b{font-size:22px;display:block}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs .chip{flex:0 0 auto}
+.cal{border:1px solid var(--bd);border-radius:18px;padding:12px;margin:0 0 12px;background:var(--card)}
+.cal .ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.cal .ch b{font-size:16px;text-transform:capitalize}
+.cal .nv{width:34px;height:34px;border-radius:50%;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:16px;cursor:pointer}
+.cal .gr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{text-align:center;font-size:11px;color:var(--mut);text-transform:capitalize;padding:2px 0}
+.cal .dy{position:relative;aspect-ratio:1;border:0;border-radius:10px;background:transparent;color:var(--tx);font:inherit;font-size:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+.cal .dy.has{background:var(--bg);font-weight:700}.cal .dy.td{box-shadow:inset 0 0 0 2px var(--ac)}.cal .dy.sel{background:var(--ac);color:#fff}
+.cal .dy.out{visibility:hidden}.cal .dt{display:flex;gap:2px;height:6px}.cal .dt i{width:6px;height:6px;border-radius:50%;display:block}
+.cal .dy .n{position:absolute;top:2px;right:4px;font-size:9px;color:var(--mut)}.cal .dy.sel .n{color:#fff}
+.cal .cs{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:14px}
 .o{border-top:1px solid var(--bd);padding:14px 0;display:grid;gap:4px;cursor:pointer}.o:first-child{border:0}
 .oh{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .cmt{background:var(--bg);border-radius:10px;padding:8px 10px}
@@ -252,7 +262,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offs
  <div id="dash" class="hid"><div class="oh"><h1 style="margin:6px 0">Кабинет</h1><button class="chip sm" id="out">Выйти</button></div>
   <div class="tabs" id="tabs"><button class="chip on" data-tab="ord">Заявки</button><button class="chip" data-tab="tar">Тарифы</button><button class="chip" data-tab="com">Компания</button><button class="chip" data-tab="gm">Игра</button><button class="chip" data-tab="chr">Персонажи</button></div>
   <div id="tab-ord"><div class="stats"><div class="c"><b id="s0">0</b>новых заявок</div><div class="c"><b id="s1">0</b>заказов сегодня</div><div class="c"><b id="s2">0</b>выручка сегодня, дин</div><div class="c"><b id="s3">0</b>выручка за 7 дней, дин</div></div>
-   <div id="olist"><div class="row" id="flt"></div>
+   <div id="olist"><div class="cal" id="cal"></div><div class="row" id="flt"></div>
     <div class="row"><button class="chip sm" id="rf">⟳ Обновить</button><span class="note" id="upd" style="align-self:center;margin:0"></span></div>
     <div class="c" id="list"></div></div>
    <div id="odet" class="hid"></div></div>
@@ -908,7 +918,8 @@ function dash(){
  $("s0").textContent=nw;$("s1").textContent=t;$("s2").textContent=r1;$("s3").textContent=r7;
  var keys=["all","new","confirmed","road","done","cancelled"];
  $("flt").innerHTML=keys.map(function(k){var n=k=="all"?OL.length:OL.filter(function(o){return o.status==k}).length;return'<button class="chip sm'+(k==filt?' on':'')+'" data-f="'+k+'">'+(k=="all"?"Все":ST[k])+' '+n+'</button>'}).join("");
- var l=OL.filter(function(o){return filt=="all"||o.status==filt});
+ calDraw();
+ var l=OL.filter(function(o){return(filt=="all"||o.status==filt)&&(!CALD||oDay(o)==CALD)});
  $("list").innerHTML=l.length?l.map(card).join(""):'<p style="margin:0">Заявок нет.</p>';
  var o=OPEN&&find(OPEN);
  $("olist").classList.toggle("hid",!!o);$("odet").classList.toggle("hid",!o);
@@ -948,6 +959,30 @@ async function refresh(quiet){
   if(!(quiet&&document.activeElement&&/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName)))dash()}
  catch(e){if(!loggedIn()){own();return}$("upd").textContent="не удалось обновить"}}
 function find(id){return OL.filter(function(o){return o.id==id})[0]}
+var CALM=new Date(),CALD=null;CALM.setDate(1);
+var STC={new:"#f59e0b",confirmed:"#2563eb",road:"#8b5cf6",done:"#16a34a"};
+function calLang(){return"ru"}
+function dk(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function oDay(o){var w=/^(\d{4}-\d{2}-\d{2})/.exec(String(o.wanted||""));return w?w[1]:dk(new Date(o.created_at))}
+function calDraw(){var el=$("cal");if(!el)return;var lg=calLang(),loc=lg=="sr"?"sr-Latn":lg=="en"?"en-GB":"ru-RU";
+ var T={ru:["Календарь заказов","Все дни","нет заказов","заказ"],sr:["Kalendar porudžbina","Svi dani","nema porudžbina","porudžb."],en:["Order calendar","All days","no orders","order"]}[lg];
+ var by={};OL.forEach(function(o){if(o.status=="cancelled")return;var k=oDay(o);(by[k]=by[k]||[]).push(o)});
+ var y=CALM.getFullYear(),m=CALM.getMonth(),first=new Date(y,m,1),sh=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),today=dk(new Date());
+ var mn;try{mn=first.toLocaleDateString(loc,{month:"long",year:"numeric"}).replace(/\s*г\.?$/,"")}catch(e){mn=(m+1)+"."+y}
+ var h='<div class="ch"><button class="nv" data-cm="-1" aria-label="prev">‹</button><b>'+esc(mn)+'</b><button class="nv" data-cm="1" aria-label="next">›</button></div><div class="gr">';
+ for(var i=0;i<7;i++){var wd;try{wd=new Date(2024,0,1+i).toLocaleDateString(loc,{weekday:"short"})}catch(e){wd=""}h+='<div class="wd">'+esc(wd.replace(".",""))+'</div>'}
+ for(i=0;i<sh;i++)h+='<div class="dy out"></div>';
+ for(var d=1;d<=days;d++){var k=dk(new Date(y,m,d)),a=by[k]||[],dots="";
+  var seen={};a.forEach(function(o){if(!seen[o.status]&&STC[o.status]){seen[o.status]=1;dots+='<i style="background:'+STC[o.status]+'"></i>'}});
+  h+='<button class="dy'+(a.length?' has':'')+(k==today?' td':'')+(k==CALD?' sel':'')+'" data-cd="'+k+'">'+(a.length>1?'<span class="n">'+a.length+'</span>':'')+'<span>'+d+'</span><span class="dt">'+dots+'</span></button>'}
+ h+='</div>';
+ if(CALD){var sd;try{sd=new Date(CALD+"T12:00").toLocaleDateString(loc,{day:"numeric",month:"long"})}catch(e){sd=CALD}var c=(by[CALD]||[]).length;
+  h+='<div class="cs"><b>'+esc(sd)+' · '+(c?c+' '+T[3]+(lg=="ru"?(c==1?"":c<5?"а":"ов"):lg=="en"&&c>1?"s":""):T[2])+'</b><button class="chip sm" data-cd="">✕ '+T[1]+'</button></div>'}
+ el.innerHTML='<div class="note" style="margin:0 0 6px">📅 '+T[0]+'</div>'+h}
+$("cal").onclick=function(e){var b=e.target.closest("[data-cm],[data-cd]");if(!b)return;
+ if(b.dataset.cm){CALM=new Date(CALM.getFullYear(),CALM.getMonth()+(+b.dataset.cm),1);calDraw();return}
+ CALD=(b.dataset.cd&&b.dataset.cd!=CALD)?b.dataset.cd:null;dash()};
+document.getElementById("lng")&&document.getElementById("lng").addEventListener("click",function(){setTimeout(calDraw,30)});
 $("flt").onclick=function(e){if(e.target.dataset.f){filt=e.target.dataset.f;dash()}};
 $("rf").onclick=function(){refresh(false)};
 $("list").onclick=function(e){var c=e.target.closest("[data-open]");if(c){OPEN=c.dataset.open;dash();scrollTo(0,0)}};
@@ -1009,10 +1044,9 @@ function setHtml(tab){
   h+='<h2>Услуги и цены</h2>';
   DR.items.forEach(function(x,i){
    h+='<div class="c"><div class="row" style="margin-top:0;flex-wrap:nowrap"><input data-p="items.'+i+'.n" value="'+esc(x.n)+'" placeholder="Название услуги" style="flex:1;margin:0"><button class="chip sm dn" data-act="delItem" data-i="'+i+'">Удалить</button></div>'
-   +'<select data-p="items.'+i+'.shape" style="margin-top:8px">'+Object.keys(SHAPES).map(function(k){return'<option value="'+k+'"'+(k==x.shape?' selected':'')+'>3D-модель: '+SHAPES[k]+'</option>'}).join("")+'</select>'
    +x.s.map(function(z,j){return'<div class="row" style="margin:0 0 6px;flex-wrap:nowrap"><input data-p="items.'+i+'.s.'+j+'.0" value="'+esc(z[0])+'" placeholder="Размер" style="flex:2;margin:0"><input data-p="items.'+i+'.s.'+j+'.1" value="'+esc(z[1])+'" placeholder="Цена" type="number" inputmode="numeric" style="flex:1;margin:0"><button class="chip sm dn" data-act="delSize" data-i="'+i+'" data-j="'+j+'" aria-label="Удалить размер">✕</button></div>'}).join("")
    +'<button class="chip sm" data-act="addSize" data-i="'+i+'">+ размер</button>'
-   +inp("items."+i+".two","Надбавка «с двух сторон», % (0 = нет)",x.two||0,{type:"number",mode:"numeric"})+tg("items."+i+".photo","Цена по фото (клиент описывает мебель)",!!x.photo)+'</div>'});
+   +inp("items."+i+".two","Надбавка «с двух сторон», % (0 = нет)",x.two||0,{type:"number",mode:"numeric"})+tg("items."+i+".photo","Цена по фото (клиент присылает фото)",!!x.photo)+'</div>'});
   h+='<button class="chip" data-act="addItem">+ Добавить услугу</button>';
   h+='<h2>Дополнительные услуги</h2><div class="c">'
    +(DR.ext.length?DR.ext.map(function(z,j){return'<div class="row" style="margin:0 0 6px;flex-wrap:nowrap"><input data-p="ext.'+j+'.0" value="'+esc(z[0])+'" placeholder="Название" style="flex:2;margin:0"><input data-p="ext.'+j+'.1" value="'+esc(z[1])+'" placeholder="Цена" type="number" inputmode="numeric" style="flex:1;margin:0"><button class="chip sm dn" data-act="delExt" data-j="'+j+'" aria-label="Удалить">✕</button></div>'}).join(""):'<p class="note" style="margin:0 0 8px">Нет дополнительных услуг.</p>')
@@ -1104,7 +1138,7 @@ function rx(s){if(L=="ru")return s;var t=s.trim();if(D[t])return s.replace(t,D[t
  var r=s;r=r.replace(/Клиентка/g,L=="sr"?"Klijentkinja":"Client").replace(/Клиент/g,L=="sr"?"Klijent":"Client").replace(/Квартира/g,L=="sr"?"Stan":"Apartment").replace(/ (июня|июля|августа)/g,function(_,x){return " "+({июня:L=="sr"?"jun":"June",июля:L=="sr"?"jul":"July",августа:L=="sr"?"avgust":"August"})[x]});r=r.replace(/ за м²/g,L=="sr"?" po m²":" per m²").replace(/Рассчитать · /g,L=="sr"?"Izračunaj · ":"Calculate · ").replace(/Выезд за пределы города/g,L=="sr"?"Dolazak van grada":"Travel outside the city").replace(/ \/ час/g,L=="sr"?" / sat":" / hour").replace(/(\d+) часов/g,L=="sr"?"$1 sati":"$1 hours").replace(/(\d+) часа/g,L=="sr"?"$1 sata":"$1 hours").replace(/(\d+) час\b/g,L=="sr"?"$1 sat":"$1 hour").replace(/ дин/g,L=="sr"?" din":" RSD").replace(/(^|[\s(+])от /g,L=="sr"?"$1od ":"$1from ").replace(/м²/g,"m²").replace(/[А-ЯЁ][а-яё]+(?: [А-ЯЁ][а-яё]+)?/g,function(w){return (window.ZNMAP&&ZNMAP[w])||w}).replace(/Зона (\d)/g,L=="sr"?"Zona $1":"Zone $1").replace(/[А-Яа-яЁёЊњЉљЂђЋћЏџЈј][А-Яа-яЁёЊњЉљЂђЋћЏџЈј -]* \(([A-Za-zČčĆćŽžŠšĐđ][^)]*)\)/g,"$1").replace(/ до /g,L=="sr"?" do ":" to ");
  Object.keys(D).sort(function(a,b){return b.length-a.length}).forEach(function(k){if(r.indexOf(k)>-1&&k.length>5)r=r.split(k).join(D[k][I[L]])});r=r.replace(/^Окна$/,L=="sr"?"Prozori":"Windows").replace(/Балконы и лоджии/g,L=="sr"?"Balkoni i lođe":"Balconies and loggias").replace(/Мытьё стен/g,L=="sr"?"Pranje zidova":"Wall washing").replace(/Химчистка мебели/g,L=="sr"?"Hemijsko čišćenje nameštaja":"Upholstery cleaning").replace(/Стандартное окно/g,L=="sr"?"Standardni prozor":"Standard window").replace(/Панорамное окно/g,L=="sr"?"Panoramski prozor":"Panoramic window").replace(/^Балкон$/,L=="sr"?"Balkon":"Balcony").replace(/^Лоджия$/,L=="sr"?"Lođa":"Loggia").replace(/Чистота, которая чувствуется/g,L=="sr"?"Čistoća koja se oseća":"Cleanliness you can feel").replace(/Обратный звонок/g,L=="sr"?"Povratni poziv":"Call me back").replace(/Написать/g,L=="sr"?"Pišite nam":"Message us").replace(/Жду звонка/g,L=="sr"?"Čekam poziv":"Call me").replace(/Закрыть/g,L=="sr"?"Zatvori":"Close").replace(/Оставьте номер — администратор перезвонит вам в ближайшее время\./g,L=="sr"?"Ostavite broj — administrator će vas uskoro pozvati.":"Leave your number — we will call you back shortly.").replace(/Ваше имя/g,L=="sr"?"Vaše ime":"Your name").replace(/Телефон/g,L=="sr"?"Telefon":"Phone").replace(/По фото/g,L=="sr"?"Po fotografiji":"By photo").replace(/Окна/g,L=="sr"?"Prozori":"Windows");
  r=r.replace(/Минимальный заказ/g,L=="sr"?"Minimalna porudžbina":"Minimum order").replace(/Авторы/g,L=="sr"?"Autori":"Credits").replace(/версия/g,L=="sr"?"verzija":"version").replace(/Светлая тема/g,L=="sr"?"Svetla tema":"Light theme").replace(/Тёмная тема/g,L=="sr"?"Tamna tema":"Dark theme").replace(/Установить приложение/g,L=="sr"?"Instaliraj aplikaciju":"Install app").replace(/Viber|WhatsApp|Telegram/g,function(x){return x});return r}
-function walk(root){busy=true;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){if(n.parentElement&&n.parentElement.closest("#lng,script,style"))continue;if(!O.has(n))O.set(n,n.nodeValue);var o=O.get(n);var v=rx(o);if(n.nodeValue!==v){n.nodeValue=v}S.set(n,v)}
+function walk(root){busy=true;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){if(n.parentElement&&n.parentElement.closest("#lng,script,style,#cal"))continue;if(!O.has(n))O.set(n,n.nodeValue);var o=O.get(n);var v=rx(o);if(n.nodeValue!==v){n.nodeValue=v}S.set(n,v)}
  document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(function(e){if(!e.dataset.ph)e.dataset.ph=e.placeholder;e.placeholder=rx(e.dataset.ph)});busy=false}
 new MutationObserver(function(ms){if(busy)return;ms.forEach(function(m){if(m.type=="characterData"&&m.target.nodeValue!==S.get(m.target)){O.set(m.target,m.target.nodeValue)}m.addedNodes.forEach(function(a){if(a.nodeType==3)O.set(a,a.nodeValue)})});walk(document.body)}).observe(document.body,{childList:true,subtree:true,characterData:true});
 document.getElementById("lng").onclick=function(e){var b=e.target.closest("button");if(!b)return;L=b.dataset.l;document.documentElement.lang=L;[].forEach.call(this.children,function(x){x.classList.toggle("on",x==b)});walk(document.body)};})();</script>
